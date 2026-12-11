@@ -171,7 +171,7 @@ Multicore scheduling and synchronization were not verified.
 
 ### Video Demonstration
 
-Pending video upload.
+[Watch demonstration: FCFS CPU Scheduling](https://youtu.be/Nd3LIeD6uCw)
 
 ---
 
@@ -257,7 +257,7 @@ benchmark was conducted.
 
 ### Video Demonstration
 
-Pending video upload.
+[Watch demonstration: FIFO Physical Memory Allocation](https://youtu.be/2BynZYiQy3M)
 
 ---
 
@@ -353,7 +353,7 @@ No filesystem performance improvement is claimed.
 
 ### Video Demonstration
 
-Pending video upload.
+[Watch demonstration: Next-Fit Disk Block Allocation](https://youtu.be/wCXPc_V5bZc)
 
 ---
 
@@ -453,7 +453,7 @@ and concurrent writer behavior were not established.
 
 ### Video Demonstration
 
-Pending video upload.
+[Watch demonstration: Pipe Buffer Capacity and Blocking](https://youtu.be/jmdL5xTOfxQ)
 
 ---
 
