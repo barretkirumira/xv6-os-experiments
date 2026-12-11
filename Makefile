@@ -132,6 +132,7 @@ UPROGS=\
 	$U/_grind\
 	$U/_wc\
 	$U/_schedtest\
+	$U/_pipetest\
 	$U/_zombie\
 
 fs.img: mkfs/mkfs README $(UPROGS)
