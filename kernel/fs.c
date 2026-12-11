@@ -62,28 +62,43 @@ bzero(int dev, int bno)
 
 // Allocate a zeroed disk block.
 // returns 0 if out of disk space.
+// Next-fit allocation cursor.
+// Retained across allocations, reset on kernel reboot.
+static uint next_block = 0;
+
 static uint
 balloc(uint dev)
 {
-  int b, bi, m;
+  uint b, bi, m;
+  uint start = next_block;
   struct buf *bp;
 
-  bp = 0;
-  for(b = 0; b < sb.size; b += BPB){
+  // Search every block at most once, wrapping around.
+  for(uint offset = 0; offset < sb.size; offset++){
+    b = (start + offset) % sb.size;
+
     bp = bread(dev, BBLOCK(b, sb));
-    for(bi = 0; bi < BPB && b + bi < sb.size; bi++){
-      m = 1 << (bi % 8);
-      if((bp->data[bi/8] & m) == 0){  // Is block free?
-        bp->data[bi/8] |= m;  // Mark block in use.
-        log_write(bp);
-        brelse(bp);
-        bzero(dev, b + bi);
-        printf("[balloc] allocated block %d\n", b + bi);
-        return b + bi;
-      }
+    bi = b % BPB;
+    m = 1 << (bi % 8);
+
+    if((bp->data[bi/8] & m) == 0){
+      // Mark the block as allocated.
+      bp->data[bi/8] |= m;
+      log_write(bp);
+
+      // Resume after this block on the next allocation.
+      next_block = (b + 1) % sb.size;
+
+      brelse(bp);
+      bzero(dev, b);
+
+      printf("[balloc] allocated block %d\n", b);
+      return b;
     }
+
     brelse(bp);
   }
+
   printf("balloc: out of blocks\n");
   return 0;
 }
