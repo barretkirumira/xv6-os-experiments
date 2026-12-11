@@ -86,6 +86,7 @@ struct proc {
   struct spinlock lock;
 
   // p->lock must be held when using these:
+  uint64 ready_seq;            // FCFS ready-queue order
   enum procstate state;        // Process state
   void *chan;                  // If non-zero, sleeping on chan
   int killed;                  // If non-zero, have been killed

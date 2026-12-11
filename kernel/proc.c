@@ -10,6 +10,19 @@ struct cpu cpus[NCPU];
 
 struct proc proc[NPROC];
 
+// FCFS: monotonically increasing ready-queue sequence.
+// This experiment runs with one CPU.
+static uint64 next_ready_seq = 0;
+
+// Caller must hold p->lock.
+static void
+make_runnable(struct proc *p)
+{
+  p->ready_seq = ++next_ready_seq;
+  p->state = RUNNABLE;
+}
+
+
 struct proc *initproc;
 
 int nextpid = 1;
@@ -249,7 +262,7 @@ userinit(void)
   safestrcpy(p->name, "initcode", sizeof(p->name));
   p->cwd = namei("/");
 
-  p->state = RUNNABLE;
+  make_runnable(p);
 
   release(&p->lock);
 }
@@ -319,7 +332,7 @@ fork(void)
   release(&wait_lock);
 
   acquire(&np->lock);
-  np->state = RUNNABLE;
+  make_runnable(np);
   release(&np->lock);
 
   return pid;
@@ -445,30 +458,44 @@ void
 scheduler(void)
 {
   struct proc *p;
+  struct proc *chosen;
   struct cpu *c = mycpu();
+  uint64 earliest;
 
   c->proc = 0;
+
   for(;;){
-    // The most recent process to run may have had interrupts
-    // turned off; enable them to avoid a deadlock if all
-    // processes are waiting.
     intr_on();
 
-    for(p = proc; p < &proc[NPROC]; p++) {
-      acquire(&p->lock);
-      if(p->state == RUNNABLE) {
-        // Switch to chosen process.  It is the process's job
-        // to release its lock and then reacquire it
-        // before jumping back to us.
-        p->state = RUNNING;
-        c->proc = p;
-        swtch(&c->context, &p->context);
+    chosen = 0;
+    earliest = 0;
 
-        // Process is done running for now.
-        // It should have changed its p->state before coming back.
+    // Find the process that entered the ready queue first.
+    for(p = proc; p < &proc[NPROC]; p++){
+      acquire(&p->lock);
+
+      if(p->state == RUNNABLE &&
+         (chosen == 0 || p->ready_seq < earliest)){
+        chosen = p;
+        earliest = p->ready_seq;
+      }
+
+      release(&p->lock);
+    }
+
+    if(chosen != 0){
+      acquire(&chosen->lock);
+
+      if(chosen->state == RUNNABLE){
+        chosen->state = RUNNING;
+        c->proc = chosen;
+
+        swtch(&c->context, &chosen->context);
+
         c->proc = 0;
       }
-      release(&p->lock);
+
+      release(&chosen->lock);
     }
   }
 }
@@ -506,7 +533,7 @@ yield(void)
 {
   struct proc *p = myproc();
   acquire(&p->lock);
-  p->state = RUNNABLE;
+  make_runnable(p);
   sched();
   release(&p->lock);
 }
@@ -577,7 +604,7 @@ wakeup(void *chan)
     if(p != myproc()){
       acquire(&p->lock);
       if(p->state == SLEEPING && p->chan == chan) {
-        p->state = RUNNABLE;
+        make_runnable(p);
       }
       release(&p->lock);
     }
@@ -598,7 +625,7 @@ kill(int pid)
       p->killed = 1;
       if(p->state == SLEEPING){
         // Wake process from sleep().
-        p->state = RUNNABLE;
+        make_runnable(p);
       }
       release(&p->lock);
       return 0;
