@@ -28,6 +28,43 @@ kinit()
 {
   initlock(&kmem.lock, "kmem");
   freerange(end, (void*)PHYSTOP);
+
+  // Physical page allocation policy experiment.
+  void *a = kalloc();
+  void *b = kalloc();
+  void *c = kalloc();
+
+  if(!a || !b || !c)
+    panic("allocator test");
+
+  printf("=== MEMORY ALLOCATION TEST ===\\n");
+  printf("Allocated A: %p\\n", a);
+  printf("Allocated B: %p\\n", b);
+  printf("Allocated C: %p\\n", c);
+
+  kfree(a);
+  kfree(b);
+  kfree(c);
+
+  printf("Freed pages in order: A, B, C\\n");
+
+  void *r1 = kalloc();
+  void *r2 = kalloc();
+  void *r3 = kalloc();
+
+  printf("Reallocated 1: %p\\n", r1);
+  printf("Reallocated 2: %p\\n", r2);
+  printf("Reallocated 3: %p\\n", r3);
+
+  if(!r1 || !r2 || !r3)
+    panic("allocator test");
+
+  kfree(r1);
+  kfree(r2);
+  kfree(r3);
+
+  printf("=== END MEMORY TEST ===\\n");
+
 }
 
 void
