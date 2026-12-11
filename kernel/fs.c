@@ -78,6 +78,7 @@ balloc(uint dev)
         log_write(bp);
         brelse(bp);
         bzero(dev, b + bi);
+        printf("[balloc] allocated block %d\n", b + bi);
         return b + bi;
       }
     }
@@ -99,6 +100,7 @@ bfree(int dev, uint b)
   m = 1 << (bi % 8);
   if((bp->data[bi/8] & m) == 0)
     panic("freeing free block");
+  printf("[bfree] freed block %d\n", b);
   bp->data[bi/8] &= ~m;
   log_write(bp);
   brelse(bp);
