@@ -21,6 +21,7 @@ struct run {
 struct {
   struct spinlock lock;
   struct run *freelist;
+  struct run *tail;
 } kmem;
 
 void
@@ -37,24 +38,24 @@ kinit()
   if(!a || !b || !c)
     panic("allocator test");
 
-  printf("=== MEMORY ALLOCATION TEST ===\\n");
-  printf("Allocated A: %p\\n", a);
-  printf("Allocated B: %p\\n", b);
-  printf("Allocated C: %p\\n", c);
+  printf("=== MEMORY ALLOCATION TEST ===\n");
+  printf("Allocated A: %p\n", a);
+  printf("Allocated B: %p\n", b);
+  printf("Allocated C: %p\n", c);
 
   kfree(a);
   kfree(b);
   kfree(c);
 
-  printf("Freed pages in order: A, B, C\\n");
+  printf("Freed pages in order: A, B, C\n");
 
   void *r1 = kalloc();
   void *r2 = kalloc();
   void *r3 = kalloc();
 
-  printf("Reallocated 1: %p\\n", r1);
-  printf("Reallocated 2: %p\\n", r2);
-  printf("Reallocated 3: %p\\n", r3);
+  printf("Reallocated 1: %p\n", r1);
+  printf("Reallocated 2: %p\n", r2);
+  printf("Reallocated 3: %p\n", r3);
 
   if(!r1 || !r2 || !r3)
     panic("allocator test");
@@ -63,7 +64,7 @@ kinit()
   kfree(r2);
   kfree(r3);
 
-  printf("=== END MEMORY TEST ===\\n");
+  printf("=== END MEMORY TEST ===\n");
 
 }
 
@@ -94,8 +95,15 @@ kfree(void *pa)
   r = (struct run*)pa;
 
   acquire(&kmem.lock);
-  r->next = kmem.freelist;
-  kmem.freelist = r;
+  // FIFO: append the freed page to the tail.
+  r->next = 0;
+
+  if(kmem.tail)
+    kmem.tail->next = r;
+  else
+    kmem.freelist = r;
+
+  kmem.tail = r;
   release(&kmem.lock);
 }
 
@@ -109,8 +117,13 @@ kalloc(void)
 
   acquire(&kmem.lock);
   r = kmem.freelist;
-  if(r)
+  if(r){
     kmem.freelist = r->next;
+
+    // The queue is now empty.
+    if(kmem.freelist == 0)
+      kmem.tail = 0;
+  }
   release(&kmem.lock);
 
   if(r)
